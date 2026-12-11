@@ -48,3 +48,17 @@ export async function getBusinessAccess(): Promise<BusinessAccess> {
   // 미션 7: 로그인 + 사업장 멤버십 확인을 여기에 구현합니다. 그 전까지는 차단합니다.
   return { ok: false, reason: "AUTH_NOT_READY" };
 }
+
+/**
+ * 평가용 읽기 전용 데모 여부. 서버 환경변수 PRODUCTS_DEMO_READONLY 가 "정확히" "true" 일 때만 true.
+ * - 켜져 있으면 상품 등록·수정·삭제·이미지 업로드/폐기 Server Action 이 서버에서 거부됩니다. (DB 요청 없음)
+ * - 조회·검색·필터·정렬·상세·AI 재고 분석은 그대로 허용합니다.
+ * - 값을 지우고 다시 배포하면 원래 CRUD 가 그대로 동작합니다. (기능을 삭제하지 않는 설정 스위치)
+ * - 화면 버튼 숨김은 안내용이며, 실제 차단은 각 Server Action 의 이 검사입니다.
+ */
+export function isProductsReadOnly(): boolean {
+  return process.env.PRODUCTS_DEMO_READONLY === "true";
+}
+
+export const READ_ONLY_MESSAGE =
+  "평가용 읽기 전용 데모에서는 상품을 등록·수정·삭제할 수 없습니다. 조회와 AI 재고 분석은 이용할 수 있습니다.";

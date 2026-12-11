@@ -14,7 +14,9 @@ import { ProductImage } from "@/features/products/components/product-image";
 import { ProductDetailSkeleton } from "@/features/products/components/skeletons";
 import { formatCount, formatDateTime, formatWon, marginRate } from "@/features/products/format";
 import { getProduct, isPreviewMode } from "@/features/products/queries";
+import { ReadOnlyBanner } from "@/features/products/components/read-only-notice";
 import { productEditHref } from "@/features/products/url";
+import { isProductsReadOnly } from "@/lib/auth/business-access";
 
 export const metadata: Metadata = { title: "상품 상세" };
 
@@ -46,6 +48,7 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[id]">["
   if (!product) notFound();
 
   const margin = marginRate(product.price, product.cost);
+  const readOnly = isProductsReadOnly();
 
   return (
     <>
@@ -54,16 +57,20 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[id]">["
         title={product.name}
         description={<span className="font-mono">{product.sku}</span>}
         actions={
-          <>
-            <DeleteProductButton id={product.id} name={product.name} />
-            <LinkButton href={productEditHref(product.id)}>
-              <EditIcon size={15} />
-              수정
-            </LinkButton>
-          </>
+          // 평가용 읽기 전용 데모에서는 변경 버튼을 숨깁니다. (실제 차단은 Server Action)
+          readOnly ? undefined : (
+            <>
+              <DeleteProductButton id={product.id} name={product.name} />
+              <LinkButton href={productEditHref(product.id)}>
+                <EditIcon size={15} />
+                수정
+              </LinkButton>
+            </>
+          )
         }
       />
       {isPreviewMode() && <PreviewNotice variant="detail" />}
+      {readOnly && <ReadOnlyBanner className="mb-5" />}
 
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <Card className="h-fit p-5">

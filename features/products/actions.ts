@@ -11,7 +11,7 @@ import {
   type FieldErrors,
   type FlashToastKind,
 } from "@/lib/action-result";
-import { getBusinessAccess } from "@/lib/auth/business-access";
+import { getBusinessAccess, isProductsReadOnly, READ_ONLY_MESSAGE } from "@/lib/auth/business-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { removeUnusedImage, verifyStoredImage } from "./image-storage";
 import {
@@ -138,6 +138,9 @@ export async function createProduct(
   _prev: ActionResult<{ id: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ id: string }>> {
+  // ⓪ 평가용 읽기 전용 데모: 서버에서 거부합니다. (DB 요청 없음)
+  if (isProductsReadOnly()) return { ok: false, code: "FORBIDDEN", message: READ_ONLY_MESSAGE };
+
   // ① 접근 권한 확인: 데모 모드가 아니면 DB에 요청하지 않습니다.
   const access = await getBusinessAccess();
   if (!access.ok) {
@@ -231,6 +234,9 @@ export async function updateProduct(
   _prev: ActionResult<{ id: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ id: string }>> {
+  // ⓪ 평가용 읽기 전용 데모: 서버에서 거부합니다. (DB 요청 없음)
+  if (isProductsReadOnly()) return { ok: false, code: "FORBIDDEN", message: READ_ONLY_MESSAGE };
+
   // ① 접근 권한 확인: 데모 모드가 아니면 DB에 요청하지 않습니다.
   const access = await getBusinessAccess();
   if (!access.ok || access.mode !== "demo") {
@@ -371,6 +377,9 @@ async function redirectAlreadyDeleted(): Promise<never> {
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
+  // ⓪ 평가용 읽기 전용 데모: 서버에서 거부합니다. (DB 요청 없음)
+  if (isProductsReadOnly()) return { ok: false, code: "FORBIDDEN", message: READ_ONLY_MESSAGE };
+
   // ① 접근 권한 확인: 데모 모드가 아니면 DB에 요청하지 않습니다.
   const access = await getBusinessAccess();
   if (!access.ok || access.mode !== "demo") {

@@ -11,7 +11,8 @@ import { ProductFormSkeleton } from "@/features/products/components/skeletons";
 import { toProductFormValues } from "@/features/products/form-values";
 import { getProduct, isPreviewMode } from "@/features/products/queries";
 import { productHref } from "@/features/products/url";
-import { isProductsDemoMode } from "@/lib/auth/business-access";
+import { ReadOnlyBlocked } from "@/features/products/components/read-only-notice";
+import { isProductsDemoMode, isProductsReadOnly } from "@/lib/auth/business-access";
 
 export const metadata: Metadata = { title: "상품 수정" };
 
@@ -40,6 +41,8 @@ async function EditProduct({ params }: { params: PageProps<"/products/[id]/edit"
   if (!query.ok) return <AccessBlocked reason={query.reason} />;
   const product = query.data;
   if (!product) notFound();
+  // 평가용 읽기 전용 데모: 수정 폼 대신 안내 (실제 차단은 updateProduct 가 서버에서 다시 확인)
+  if (isProductsReadOnly()) return <ReadOnlyBlocked backHref={productHref(product.id)} />;
 
   return (
     <>

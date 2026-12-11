@@ -1,7 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/lib/action-result";
-import { getBusinessAccess } from "@/lib/auth/business-access";
+import { getBusinessAccess, isProductsReadOnly, READ_ONLY_MESSAGE } from "@/lib/auth/business-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRODUCT_IMAGE_STORAGE } from "./constants";
 import { imageFileSchema } from "./image";
@@ -31,6 +31,10 @@ const FORBIDDEN_MESSAGE =
 const UPLOAD_DISABLED_MESSAGE = "이미지 업로드 기능이 꺼져 있습니다. 이미지 없이 등록해 주세요.";
 
 async function checkUploadAccess() {
+  // 평가용 읽기 전용 데모: 업로드 허가·확인을 서버에서 거부합니다.
+  if (isProductsReadOnly()) {
+    return { ok: false as const, result: { ok: false as const, code: "FORBIDDEN" as const, message: READ_ONLY_MESSAGE } };
+  }
   const access = await getBusinessAccess();
   if (!access.ok || access.mode !== "demo") {
     return { ok: false as const, result: { ok: false as const, code: "FORBIDDEN" as const, message: FORBIDDEN_MESSAGE } };
@@ -151,6 +155,7 @@ export async function discardImageUpload(input: unknown): Promise<ActionResult> 
     return { ok: false, code: "FORBIDDEN", message: DISCARD_REJECTED_MESSAGE };
   };
 
+  if (isProductsReadOnly()) return reject("READ_ONLY");
   const access = await getBusinessAccess();
   if (!access.ok || access.mode !== "demo") return reject("ACCESS_DENIED");
 

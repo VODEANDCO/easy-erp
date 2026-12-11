@@ -184,6 +184,34 @@ export async function listProducts(
   };
 }
 
+/** AI 재고 분석용 최소 컬럼 (가격·원가·SKU·설명·이미지는 조회하지 않음) */
+const ANALYSIS_COLUMNS = "id, name, category, stock_quantity, safety_stock, status";
+
+export type AnalysisProductRecord = {
+  id: string;
+  name: string;
+  category: string | null;
+  stock_quantity: number;
+  safety_stock: number;
+  status: string;
+};
+
+/**
+ * AI 재고 분석용 상품 조회 (features/inventory-analysis)
+ * - 목록 조회와 같은 접근 확인·조회 범위를 씁니다. 상품 수는 DB 한도(300개) 이내이므로 한 번에 읽습니다.
+ */
+export async function listProductsForAnalysis(): Promise<ProductQueryResult<AnalysisProductRecord[]>> {
+  const access = await getBusinessAccess();
+  if (!access.ok) return { ok: false, reason: access.reason };
+
+  const { data, error } = await productsQuery(access, ANALYSIS_COLUMNS)
+    .order("id", { ascending: true })
+    .limit(300);
+  if (error) throw queryFailed("분석용 조회", error);
+
+  return { ok: true, data: data as unknown as AnalysisProductRecord[] };
+}
+
 /** 접근이 허용된 경우: ID 형식이 틀리거나 상품이 없으면 data 가 null (페이지에서 notFound() 처리) */
 export async function getProduct(id: string): Promise<ProductQueryResult<Product | null>> {
   // 실제 사용자 요청에서만 실행합니다. (listProducts 와 같은 이유 · ISSUE-1)

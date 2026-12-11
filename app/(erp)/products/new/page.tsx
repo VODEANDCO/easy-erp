@@ -9,7 +9,8 @@ import { ProductForm } from "@/features/products/components/product-form";
 import { ProductFormSkeleton } from "@/features/products/components/skeletons";
 import { EMPTY_PRODUCT_FORM } from "@/features/products/form-values";
 import { isPreviewMode } from "@/features/products/queries";
-import { getBusinessAccess } from "@/lib/auth/business-access";
+import { ReadOnlyBlocked } from "@/features/products/components/read-only-notice";
+import { getBusinessAccess, isProductsReadOnly } from "@/lib/auth/business-access";
 
 export const metadata: Metadata = { title: "상품 등록" };
 
@@ -38,6 +39,8 @@ async function NewProduct() {
   await connection();
   const access = await getBusinessAccess();
   if (!access.ok) return <AccessBlocked reason={access.reason} />;
+  // 평가용 읽기 전용 데모: 폼 대신 안내 (실제 차단은 createProduct 가 서버에서 다시 확인)
+  if (isProductsReadOnly()) return <ReadOnlyBlocked />;
 
   return (
     <>
