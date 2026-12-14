@@ -146,6 +146,12 @@ function defaultChoices(rows: readonly AnalysisProductRow[], facts: InventoryFac
     .map(toAssistantProduct);
 }
 
+/** 상품 선택 대기 중 입력이 상품명 입력으로 보이는지: 띄어쓰기 없는 30자 이하 */
+function looksLikeProductName(question: string): boolean {
+  const q = question.trim();
+  return !/\s/.test(q) && Array.from(q).length <= 30;
+}
+
 export function answerWithRules(
   question: string,
   rows: readonly AnalysisProductRow[],
@@ -157,8 +163,10 @@ export function answerWithRules(
 
   // 상품을 다시 물어본 뒤 상품명만 답한 경우 → 앞의 질문 유형으로 이어서 답변
   if (context.pending && (intent === "product" || intent === "unknown")) {
-    if (match.kind === "none") return clarify(NOT_FOUND_TEXT, defaultChoices(rows, facts), context.pending);
-    intent = context.pending;
+    if (match.kind !== "none") intent = context.pending;
+    // 찾지 못한 짧은 단어는 상품명을 잘못 입력한 것으로 보고 다시 물어봅니다.
+    // 문장 형태의 관계없는 질문("오늘 점심 메뉴 추천해 줘")은 아래에서 지원 범위 안내로 답합니다.
+    else if (looksLikeProductName(question)) return clarify(NOT_FOUND_TEXT, defaultChoices(rows, facts), context.pending);
   }
 
   const targets = facts.targets.map(targetToProduct);

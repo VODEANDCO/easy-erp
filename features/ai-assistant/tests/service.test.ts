@@ -124,6 +124,24 @@ describe("Mock 규칙 답변 (서버 계산값)", () => {
     assert.equal(notFound.context.pending, "shortage");
   });
 
+  test("상품 선택 대기 중 관계없는 문장 질문 → 지원 범위 안내, 선택 대기 해제", () => {
+    const r = asAnswer(ask("데일리 제품 몇 개 더 필요해?"));
+    assert.equal(r.context.pending, "shortage");
+    const off = ask("오늘 점심 메뉴 추천해 줘", r.context);
+    assert.equal(off.status, "unsupported");
+    assert.equal(off.status === "unsupported" && off.context.pending, null);
+  });
+
+  test("상품 선택 대기 중에도 다른 지원 질문과 상품 선택은 그대로 동작", () => {
+    const r = asAnswer(ask("데일리 제품 몇 개 더 필요해?"));
+    // 다른 질문 유형은 대기와 관계없이 답변
+    assert.deepEqual(names(asAnswer(ask("현재 품절된 상품은 뭐야?", r.context))), ["데일리 바디로션"]);
+    // 상품 선택(상품명 입력)은 앞 질문 유형(부족 수량)으로 이어서 답변
+    const picked = asAnswer(ask("데일리 핸드크림", r.context));
+    assert.deepEqual(names(picked), ["데일리 핸드크림"]);
+    assert.match(picked.text, /부족하지 않아요/);
+  });
+
   test("안전재고 도달 / 정상 / 판매중지 상품 설명", () => {
     assert.match(asAnswer(ask("저자극 바디워시 몇 개 더 필요해?")).text, /안전재고 10개에 도달/);
     const normal = asAnswer(ask("녹차 티백 몇 개 더 사야 해?"));
